@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>RAG Assistant</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #0f172a;
+            color: white;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        h1 {
+            margin-top: 20px;
+        }
+
+        .container {
+            width: 600px;
+            margin-top: 20px;
+        }
+
+        .upload-box {
+            border: 2px dashed #38bdf8;
+            padding: 20px;
+            text-align: center;
+            border-radius: 10px;
+            cursor: pointer;
+            margin-bottom: 20px;
+        }
+
+        .chat-box {
+            background: #1e293b;
+            padding: 15px;
+            border-radius: 10px;
+            height: 300px;
+            overflow-y: auto;
+        }
+
+        .message {
+            margin: 10px 0;
+            padding: 10px;
+            border-radius: 8px;
+        }
+
+        .user {
+            background: #38bdf8;
+            color: black;
+            align-self: flex-end;
+        }
+
+        .bot {
+            background: #334155;
+        }
+
+        .input-box {
+            display: flex;
+            margin-top: 10px;
+        }
+
+        input {
+            flex: 1;
+            padding: 10px;
+            border-radius: 5px;
+            border: none;
+        }
+
+        button {
+            padding: 10px 15px;
+            margin-left: 10px;
+            border: none;
+            border-radius: 5px;
+            background: #38bdf8;
+            cursor: pointer;
+        }
+    </style>
+</head>
+
+<body>
+
+<h1>📄 RAG Assistant</h1>
+
+<div class="container">
+
+    <!-- Upload -->
+    <div class="upload-box" onclick="document.getElementById('fileInput').click()">
+        Drag & Drop PDF or Click to Upload
+        <input type="file" id="fileInput" hidden onchange="uploadFile()" />
+    </div>
+
+    <!-- Chat -->
+    <div class="chat-box" id="chat"></div>
+
+    <!-- Input -->
+    <div class="input-box">
+        <input type="text" id="question" placeholder="Ask something..." />
+        <button onclick="askQuestion()">Send</button>
+    </div>
+
+</div>
+
+<script>
+
+function addMessage(text, className) {
+    const chat = document.getElementById("chat");
+
+    const msg = document.createElement("div");
+    msg.className = "message " + className;
+    msg.innerText = text;
+
+    chat.appendChild(msg);
+    chat.scrollTop = chat.scrollHeight;
+}
+
+async function uploadFile() {
+    const file = document.getElementById("fileInput").files[0];
+
+    const formData = new FormData();
+    formData.append("file", file);
+
+    await fetch("http://127.0.0.1:8000/upload", {
+        method: "POST",
+        body: formData
+    });
+
+    addMessage("✅ File uploaded successfully", "bot");
+}
+
+async function askQuestion() {
+    const query = document.getElementById("question").value;
+
+    addMessage(query, "user");
+
+    const res = await fetch("http://127.0.0.1:8000/query", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ query })
+    });
+
+    const data = await res.json();
+
+    addMessage(data.answer + "\n\n📊 Confidence: " + data.confidence, "bot");
+}
+
+</script>
+
+</body>
+</html>
